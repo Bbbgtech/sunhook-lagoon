@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sunhook Lagoon - a bright little fishing game</title>
+<meta name="description" content="Cast into a turquoise lagoon, read the bite, fight the fish on a tension line, fill your species journal and upgrade your tackle.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='17' cy='15' r='10' fill='%23ffd23f'/%3E%3Cpath d='M32 4 v22 a10 10 0 1 1 -10 -10' fill='none' stroke='%230b6e8c' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Sunhook Lagoon fishing scene"></canvas>
+
+<!-- Top HUD -->
+<header id="hud">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34"><circle cx="17" cy="15" r="9" fill="#ffd23f"/><path d="M30 6 v20 a9 9 0 1 1 -9 -9" fill="none" stroke="#0b6e8c" stroke-width="5" stroke-linecap="round"/><path d="M21 17 l-4 -6 M21 17 l6 -4" stroke="#0b6e8c" stroke-width="4" stroke-linecap="round"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Sunhook Lagoon</div>
+      <div class="brand-sub" id="phaseLabel">Morning at Coral Pier</div>
+    </div>
+  </div>
+
+  <div class="day-arc" aria-label="Time of day">
+    <div class="day-arc-track">
+      <div class="day-sun" id="daySun"></div>
+      <span class="day-tick" style="left:6%">Dawn</span>
+      <span class="day-tick" style="left:30%">Morning</span>
+      <span class="day-tick" style="left:54%">Midday</span>
+      <span class="day-tick" style="left:76%">Golden</span>
+      <span class="day-tick" style="left:93%">Dusk</span>
+    </div>
+    <div class="day-hint" id="phaseHint"></div>
+  </div>
+
+  <div class="hud-right">
+    <div class="stat coin-stat" title="Coins">
+      <span class="coin-dot" aria-hidden="true"></span>
+      <span id="coinCount">0</span><small>coins</small>
+    </div>
+    <div class="stat" title="Value of today's catch">
+      <span id="todayCount">0 fish</span><small id="todayValue">0 coins today</small>
+    </div>
+    <nav class="hud-buttons">
+      <button id="btnJournal" type="button">Journal</button>
+      <button id="btnShop" type="button">Tackle Shop</button>
+      <button id="btnHelp" type="button">How to play</button>
+      <button id="btnSound" type="button" aria-pressed="true">Sound on</button>
+    </nav>
+  </div>
+</header>
+
+<!-- Spot picker -->
+<aside id="spots" aria-label="Fishing spots"></aside>
+
+<!-- Recent catches -->
+<aside id="catchLog" aria-label="Recent catches">
+  <h2>Today's catch</h2>
+  <div id="catchLogList"></div>
+  <div id="catchLogTotal"></div>
+</aside>
+
+<!-- Bottom action bar -->
+<footer id="actionBar">
+  <div id="promptBox">
+    <div id="promptTitle">Ready when you are</div>
+    <div id="promptText">Hold the cast button, let go in a bright zone.</div>
+  </div>
+  <div id="gaugeBox">
+    <div id="gaugeLabel">Cast power</div>
+    <div id="gaugeTrack">
+      <div class="gauge-zone zone-near"></div>
+      <div class="gauge-zone zone-mid"></div>
+      <div class="gauge-zone zone-far"></div>
+      <div id="gaugeFill"></div>
+      <div id="gaugeNeedle"></div>
+    </div>
+    <div id="gaugeScale"><span>Near</span><span>Mid</span><span>Far</span></div>
+  </div>
+  <button id="actionBtn" type="button">
+    <span id="actionBtnLabel">Hold to cast</span>
+    <small id="actionBtnSub">or hold Space</small>
+  </button>
+</footer>
+
+<!-- Title screen -->
+<section id="titleScreen" class="overlay">
+  <div class="title-card">
+    <div class="title-kicker">A bright little fishing game</div>
+    <h1>Sunhook<br>Lagoon</h1>
+    <p class="title-lede">Cast into turquoise water, watch the fish circle your bait,
+    strike on the bite, then play the tension line until the fish gives in.
+    Twelve species hide across three spots and five times of day.</p>
+    <div class="title-steps">
+      <div><strong>1. Cast</strong><span>Hold and release in a bright zone. Distance chooses the fish.</span></div>
+      <div><strong>2. Strike</strong><span>Ignore the nibbles. Hit fast when the red mark pops.</span></div>
+      <div><strong>3. Fight</strong><span>Hold to reel, let go when the fish surges. Watch the tension.</span></div>
+    </div>
+    <button id="btnStart" type="button" class="big-btn">Start fishing</button>
+    <div class="title-foot">Keyboard, mouse and touch all work. Progress saves on this device.</div>
+  </div>
+</section>
+
+<!-- Catch card -->
+<section id="catchCard" class="overlay hidden">
+  <div class="catch-card">
+    <div id="catchBanner">Caught!</div>
+    <div id="catchFish"></div>
+    <h2 id="catchName">Coral Perch</h2>
+    <div id="catchMeta"></div>
+    <div id="catchStats"></div>
+    <button id="btnKeep" type="button" class="big-btn">Keep it and cast again</button>
+  </div>
+</section>
+
+<!-- Journal and shop -->
+<section id="panel" class="overlay hidden">
+  <div class="panel-card">
+    <div class="panel-head">
+      <div>
+        <h2 id="panelTitle">Field Journal</h2>
+        <p id="panelSub"></p>
+      </div>
+      <div class="panel-tabs">
+        <button id="tabJournal" type="button">Journal</button>
+        <button id="tabShop" type="button">Tackle Shop</button>
+        <button id="btnClosePanel" type="button" class="close-btn">Back to the water</button>
+      </div>
+    </div>
+    <div id="panelBody"></div>
+  </div>
+</section>
+
+<!-- Help -->
+<section id="help" class="overlay hidden">
+  <div class="help-card">
+    <h2>How to play</h2>
+    <ul>
+      <li><strong>Choose a spot</strong> on the left. Coral Pier is gentle, the Deep Channel holds heavy hunters.</li>
+      <li><strong>Cast:</strong> hold the button or Space, release inside a bright zone. Near, Mid and Far attract different species.</li>
+      <li><strong>Wait:</strong> a fish will circle and nibble. Nibbles are lies. Strike only when the red bite mark pops and the bobber dives.</li>
+      <li><strong>Fight:</strong> hold to reel in. When the fish surges, the tension bar flashes: let go or the line snaps. If you never reel, it shakes free.</li>
+      <li><strong>Day cycle:</strong> time moves on as you fish. Dawn, Midday, Golden Hour and Dusk each wake different species.</li>
+      <li><strong>Spend coins</strong> in the Tackle Shop. Better rods widen cast zones, stronger line forgives surges, richer bait speeds bites and lures rare fish.</li>
+    </ul>
+    <button id="btnCloseHelp" type="button" class="big-btn">Got it</button>
+  </div>
+</section>
+
+<div id="toast" class="hidden" role="status"></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
